@@ -1,1 +1,1 @@
-Browses local files as readable web pages.
+Browse local documents, code, and data on macOS
