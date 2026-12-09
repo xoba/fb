@@ -43,7 +43,7 @@ Both messages were created from scratch as local fixtures, use only
 | Audio | [WAV](formats/quiet-tone.wav), [M4A](formats/quiet-tone.m4a), [MP3](formats/quiet-tone.mp3), [AAC](formats/quiet-tone.aac), [FLAC](formats/quiet-tone.flac), [Ogg](formats/quiet-tone.ogg) |
 | Property lists | [Info.plist](source/Info.plist) |
 | Native PDF and SVG display | [PDF](formats/sample.pdf), [SVG](formats/sample.svg) |
-| Directory features | [directory-demo/](directory-demo/) demonstrates inline README previews, `README.txt`, `.fb.css`, and `index.html`; [blurb.txt](blurb.txt) supplies this folder's description |
+| Directory features | [directory-demo/](directory-demo/) demonstrates `about.md` introductions, inline README previews, `README.txt`, `.fb.css`, and `index.html`; [blurb.txt](blurb.txt) supplies this folder's description |
 
 The media fixtures use generated color patterns and short, quiet tones.
 The archive and database fixtures contain tiny fictional catalogs. These are

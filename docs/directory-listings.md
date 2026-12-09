@@ -1,7 +1,8 @@
 # Directory listings
 
 Opening a folder shows a listing of its contents, with a summary at the top and any
-README rendered at the bottom. Try the [sample folder](../examples/directory-demo/).
+README rendered at the bottom. A folder can also introduce itself at the top with a
+one-line blurb and a longer `about.md`. Try the [sample folder](../examples/directory-demo/).
 
 ## The summary
 
@@ -24,6 +25,13 @@ Markdown, then everything else.
 A folder containing a `blurb.txt` shows that text at the top of its own listing, and on
 its row in the parent folder's listing. The file must be plain text of 512 bytes or fewer.
 
+## About pages
+
+A folder containing an `about.md` renders it at the top of the listing, below the blurb
+if there is one. It sits between the blurb and the README: a paragraph or two saying what
+the folder holds, shown before its contents rather than after them. It appears whether or
+not the folder has a `blurb.txt`.
+
 ## READMEs
 
 A `README.md` renders at the bottom of the listing, so a folder can introduce itself.
@@ -44,6 +52,7 @@ and search. See [Email](file-types/email.md).
 | Filename | What it does |
 |----------|--------------|
 | `blurb.txt` | Shown atop its folder's listing and on the folder's row in its parent |
+| `about.md` | Rendered at the top of the listing, below the blurb |
 | `README.md`, `README.txt` | Rendered at the bottom of the listing |
 | `.fb.css` | A stylesheet for Markdown at or below its folder. See [Markdown](file-types/markdown.md#custom-styles) |
 | `index.html` | Viewable in place, rather than replacing the folder's listing |

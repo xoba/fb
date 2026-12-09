@@ -7367,6 +7367,10 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 		}
 	}
 
+	if about := findAbout(entries); about != "" {
+		page.About = s.previewMarkdown(r.Context(), path.Join(name, about))
+	}
+
 	if readme := findReadme(entries); readme != "" {
 		full := path.Join(name, readme)
 		// The same size gate as serveDocument: an oversized readme just
@@ -7375,20 +7379,12 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 			info, err := fs.Stat(s.fsys, full)
 			return err == nil && info.Size() <= maxDocumentBytes
 		}
-		if strings.EqualFold(path.Ext(readme), ".md") && previewable() {
-			// A preview is decoration: skip it rather than queue behind
-			// heavy work.
-			if release, ok := tryAcquireHeavy(); ok {
-				html, err := s.renderDocument(r.Context(), full, renderOptions{})
-				release()
-				if err != nil {
-					log.Printf("pandoc failed for %s: %v", full, err)
-				} else {
-					page.ReadmeName = readme
-					page.Readme = template.HTML(html)
-				}
+		if strings.EqualFold(path.Ext(readme), ".md") {
+			if html := s.previewMarkdown(r.Context(), full); html != "" {
+				page.ReadmeName = readme
+				page.Readme = html
 			}
-		} else if !strings.EqualFold(path.Ext(readme), ".md") && previewable() {
+		} else if previewable() {
 			if text, err := fs.ReadFile(s.fsys, full); err == nil {
 				page.ReadmeName = readme
 				page.ReadmeText = string(text)
@@ -8098,6 +8094,40 @@ func isPlainText(b []byte) bool {
 	return true
 }
 
+// previewMarkdown renders the Markdown file full as a body fragment for
+// embedding in a listing, or returns "" when it is too large, pandoc fails,
+// or no heavy-work slot is free. A preview is decoration: it is skipped
+// rather than queued behind heavy work.
+func (s fileServer) previewMarkdown(ctx context.Context, full string) template.HTML {
+	// The same size gate as serveDocument: an oversized file just doesn't
+	// preview (as with a pandoc failure).
+	if info, err := fs.Stat(s.fsys, full); err != nil || info.Size() > maxDocumentBytes {
+		return ""
+	}
+	release, ok := tryAcquireHeavy()
+	if !ok {
+		return ""
+	}
+	html, err := s.renderDocument(ctx, full, renderOptions{})
+	release()
+	if err != nil {
+		log.Printf("pandoc failed for %s: %v", full, err)
+		return ""
+	}
+	return template.HTML(html)
+}
+
+// findAbout returns the name of the directory's about.md, an introduction
+// rendered beneath the blurb at the top of the listing.
+func findAbout(entries []fs.DirEntry) string {
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.EqualFold(entry.Name(), "about.md") {
+			return entry.Name()
+		}
+	}
+	return ""
+}
+
 func findReadme(entries []fs.DirEntry) string {
 	for _, want := range []string{"README.md", "README.txt"} {
 		for _, entry := range entries {
@@ -8159,6 +8189,7 @@ type directoryPage struct {
 	InboxHref  string
 	Crumbs     []crumb
 	Blurb      string
+	About      template.HTML // rendered about.md, shown beneath the blurb
 	Summary    string
 	SortLinks  []sortLink
 	RawHref    string
@@ -8477,6 +8508,17 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
   a { color: #0969da; text-decoration: none; }
   a:hover { text-decoration: underline; }
   p.blurb { margin: -0.5rem 0 1rem; color: #57606a; }
+  /* about.md: an introduction between the blurb and the listing, sized as
+     body text with headings kept small so it doesn't outshout the page. */
+  section.about { margin: 0 0 1.25rem; line-height: 1.5; }
+  section.about > :first-child { margin-top: 0; }
+  section.about > :last-child { margin-bottom: 0; }
+  section.about p, section.about ul, section.about ol { margin: 0 0 0.6rem; }
+  section.about h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
+  section.about h2 { font-size: 1.1rem; margin: 1rem 0 0.5rem; }
+  section.about h3, section.about h4 { font-size: 1rem; margin: 0.8rem 0 0.4rem; }
+  section.about img { max-width: 100%; }
+  section.about pre { overflow-x: auto; }
   div.sort { margin-bottom: 0.5rem; font-size: 0.85rem; color: #57606a; }
   div.sort a.active { font-weight: 600; color: #1a1a1a; }
   nav a.raw { float: right; font-weight: 400; font-size: 0.85rem; }
@@ -8579,6 +8621,9 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
 <nav class="breadcrumbs" aria-label="Path">{{template "breadcrumbs" .Crumbs}}{{if .RawHref}}<a class="raw" href="{{.RawHref}}">raw</a>{{end}}</nav>
 {{if .InboxHref}}<p><a href="{{.InboxHref}}">Email inbox view</a></p>{{end}}
 {{if .Blurb}}<p class="blurb">{{.Blurb}}</p>
+{{end}}{{with .About}}<section class="about">
+{{.}}
+</section>
 {{end}}{{if .Summary}}<p class="summary" id="listsum">{{.Summary}}</p>
 {{end}}{{with .GitLine}}<p class="gitline">git: {{range $i, $it := .}}{{if $i}}<span class="sep"> &middot; </span>{{end}}<span{{if $it.Bad}} class="bad"{{end}}>{{$it.Text}}</span>{{end}}</p>
 {{end}}{{if .QueryForm}}<form class="query" method="get" action="">

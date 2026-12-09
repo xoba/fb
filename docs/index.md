@@ -39,8 +39,8 @@ it displays your own. To search them, type in the search field at the top of the
 
 ## Folders
 
-- [Directory listings](directory-listings.md): sorting, summaries, blurbs, READMEs, and
-  special filenames.
+- [Directory listings](directory-listings.md): sorting, summaries, blurbs, about pages,
+  READMEs, and special filenames.
 - [Git awareness](git.md): status badges and repository summaries.
 
 ## Reference

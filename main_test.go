@@ -656,6 +656,54 @@ func TestListingShowsChildDirectoryBlurbs(t *testing.T) {
 	}
 }
 
+func TestDirectoryShowsAboutBeneathBlurb(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		blurb bool
+	}{
+		{name: "with blurb", blurb: true},
+		{name: "without blurb", blurb: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			files := map[string]string{"About.md": "intro\n", "a.txt": "plain\n"}
+			if tc.blurb {
+				files["blurb.txt"] = "short summary\n"
+			}
+			for name, content := range files {
+				if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			server := fileServer{fsys: os.DirFS(root), pandoc: fakePandoc(t)}
+
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			rec := httptest.NewRecorder()
+			server.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			body := rec.Body.String()
+			about := strings.Index(body, "<section class=\"about\">\n<p>rendered readme</p>\n</section>")
+			listing := strings.Index(body, `<table class="listing">`)
+			if about < 0 || listing < 0 || about > listing {
+				t.Fatalf("body = %q, want rendered about.md above the listing", body)
+			}
+			if blurb := strings.Index(body, `<p class="blurb">short summary</p>`); tc.blurb && (blurb < 0 || blurb > about) {
+				t.Fatalf("body = %q, want the blurb above about.md", body)
+			}
+			if !strings.Contains(body, `href="About.md"`) {
+				t.Fatalf("body = %q, want About.md still listed as a file", body)
+			}
+			if strings.Contains(body, `class="readme"`) {
+				t.Fatalf("body = %q, want no README section without a README", body)
+			}
+		})
+	}
+}
+
 func TestDotEntriesCollapsed(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
