@@ -704,6 +704,91 @@ func TestDirectoryShowsAboutBeneathBlurb(t *testing.T) {
 	}
 }
 
+func TestDirectoryDescriptionNamesAreFlexible(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  []string
+		avoid []string
+	}{
+		{
+			name:  "blurb.md in any case",
+			files: map[string]string{"BLURB.MD": "markdown blurb\n"},
+			want:  []string{`<p class="blurb">markdown blurb</p>`},
+		},
+		{
+			name:  "blurb.txt preferred over blurb.md",
+			files: map[string]string{"blurb.md": "from md\n", "Blurb.txt": "from txt\n"},
+			want:  []string{`<p class="blurb">from txt</p>`},
+			avoid: []string{`<p class="blurb">from md</p>`},
+		},
+		{
+			name:  "about.txt keeps its name and escapes its text",
+			files: map[string]string{"ABOUT.txt": "\nline one & more\nline two\n\n"},
+			want: []string{
+				`<h1 class="about-title">ABOUT.txt</h1>`,
+				"<p class=\"about-text\">line one &amp; more\nline two</p>",
+			},
+		},
+		{
+			name:  "about.md preferred over about.txt",
+			files: map[string]string{"about.txt": "plain\n", "About.MD": "intro\n"},
+			want:  []string{`<h1 class="about-title">About.MD</h1>`, "<p>rendered readme</p>"},
+			avoid: []string{`class="about-text"`},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			for name, content := range tc.files {
+				if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			server := fileServer{fsys: os.DirFS(root), pandoc: fakePandoc(t)}
+
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			rec := httptest.NewRecorder()
+			server.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			body := rec.Body.String()
+			for _, want := range tc.want {
+				if !strings.Contains(body, want) {
+					t.Fatalf("body = %q, want %q", body, want)
+				}
+			}
+			for _, avoid := range tc.avoid {
+				if strings.Contains(body, avoid) {
+					t.Fatalf("body = %q, want no %q", body, avoid)
+				}
+			}
+		})
+	}
+}
+
+func TestListingShowsChildDirectoryMarkdownBlurb(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "proj"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "proj", "blurb.md"), []byte("a markdown project\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	server := fileServer{fsys: os.DirFS(root), pandoc: "unused"}
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	server.ServeHTTP(rec, req)
+
+	if !strings.Contains(rec.Body.String(), `<td class="blurb" title="a markdown project">a markdown project</td>`) {
+		t.Fatalf("body = %q, want child directory's blurb.md in its listing row", rec.Body.String())
+	}
+}
+
 func TestDotEntriesCollapsed(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {

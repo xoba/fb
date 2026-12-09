@@ -24,18 +24,23 @@ Markdown, then everything else.
 
 A folder containing a `blurb.txt` shows that text at the top of its own listing, and on
 its row in the parent folder's listing. The file must be plain text of 512 bytes or fewer.
+A `blurb.md` works too, shown as plain text; `blurb.txt` wins if a folder has both.
 
 ## About pages
 
 A folder containing an `about.md` renders it at the top of the listing, below the blurb
 if there is one. It sits between the blurb and the README: a paragraph or two saying what
 the folder holds, shown before its contents rather than after them. It appears whether or
-not the folder has a `blurb.txt`.
+not the folder has a `blurb.txt`. An `about.txt` is shown as plain text if there is no
+`about.md`.
 
 ## READMEs
 
 A `README.md` renders at the bottom of the listing, so a folder can introduce itself.
 A `README.txt` is shown as preformatted text if there is no `README.md`.
+
+Blurb, about, and README filenames match regardless of capitalization, so `About.md` and
+`readme.md` work as well.
 
 ## Dot-files
 
@@ -51,8 +56,8 @@ and search. See [Email](file-types/email.md).
 
 | Filename | What it does |
 |----------|--------------|
-| `blurb.txt` | Shown atop its folder's listing and on the folder's row in its parent |
-| `about.md` | Rendered at the top of the listing, below the blurb |
+| `blurb.txt`, `blurb.md` | Shown atop its folder's listing and on the folder's row in its parent |
+| `about.md`, `about.txt` | Rendered at the top of the listing, below the blurb |
 | `README.md`, `README.txt` | Rendered at the bottom of the listing |
 | `.fb.css` | A stylesheet for Markdown at or below its folder. See [Markdown](file-types/markdown.md#custom-styles) |
 | `index.html` | Viewable in place, rather than replacing the folder's listing |

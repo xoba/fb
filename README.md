@@ -593,8 +593,8 @@ And filenames with special roles inside directory listings:
 
 | Filename | Role |
 |----------|------|
-| `blurb.txt` | Shown atop its directory's listing and on the directory's row in the parent listing |
-| `about.md` | Rendered at the top of its directory's listing, below the blurb |
+| `blurb.txt`, `blurb.md` | Shown atop its directory's listing and on the directory's row in the parent listing |
+| `about.md`, `about.txt` | Rendered at the top of its directory's listing, below the blurb |
 | `README.md`, `README.txt` | Rendered inline at the bottom of the listing |
 | `.fb.css` | Linked as a stylesheet into markdown rendered at or below its directory |
 | `index.html` | Viewable in place rather than redirecting back to the directory |
@@ -653,12 +653,18 @@ Folders outside the serve root are rejected by name.
 - **Blurbs** — a directory containing a `blurb.txt` (plain text, ≤ 512
   bytes) shows its contents at the top of its own listing, and on its row
   in the parent's listing, in muted text between the name and the date.
+  A `blurb.md` is accepted too and shown as plain text; `blurb.txt` wins
+  when both exist.
 - **About pages** — a directory containing an `about.md` renders it (via
   pandoc) at the top of its listing, beneath the blurb when there is one:
   an introduction longer than a blurb, shown before the listing rather than
-  after it like a README.
+  after it like a README. `about.txt` is shown as plain text as a fallback.
 - **Readmes** — a `README.md` renders inline at the bottom of the listing
   (via pandoc); `README.txt` is shown preformatted as a fallback.
+- **Names** — blurb, about, and README filenames match regardless of
+  capitalization. A child's row in its parent's listing finds its blurb
+  by direct lookup, which ignores case on case-insensitive filesystems
+  (the macOS default) but not on case-sensitive ones.
 - **Email** — folders containing `.eml` files offer an Inbox view with sender,
   subject, date, and search; individual messages have a MIME part tree with
   the readable message below it. See [Email messages](#email-messages).

@@ -7273,7 +7273,7 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 	page := directoryPage{
 		Title:     "/" + strings.TrimSuffix(strings.TrimPrefix(full+"/", "./"), "/"),
 		Crumbs:    s.breadcrumbs(name),
-		Blurb:     s.readBlurb(name),
+		Blurb:     s.readBlurb(name, entries),
 		SortLinks: sortLinks(key, desc),
 	}
 	for _, entry := range entries {
@@ -7315,7 +7315,7 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 			view.Name += "/"
 			view.Href += "/"
 			view.IsDir = true
-			view.Blurb = s.readBlurb(path.Join(name, entry.Name()))
+			view.Blurb = s.readBlurb(path.Join(name, entry.Name()), nil)
 		} else if item.info != nil {
 			view.Size = humanSize(item.info.Size())
 		}
@@ -7367,33 +7367,29 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 		}
 	}
 
-	if about := findAbout(entries); about != "" {
-		if html := s.previewMarkdown(r.Context(), path.Join(name, about)); html != "" {
+	if about := findNamed(entries, aboutNames); about != "" {
+		full := path.Join(name, about)
+		if strings.EqualFold(path.Ext(about), ".md") {
+			if html := s.previewMarkdown(r.Context(), full); html != "" {
+				page.AboutName = about
+				page.About = html
+			}
+		} else if text, ok := s.previewText(full); ok {
 			page.AboutName = about
-			page.About = html
+			page.AboutText = strings.TrimSpace(text)
 		}
 	}
 
-	if readme := findReadme(entries); readme != "" {
+	if readme := findNamed(entries, readmeNames); readme != "" {
 		full := path.Join(name, readme)
-		// The same size gate as serveDocument: an oversized readme just
-		// doesn't preview (as with a pandoc failure).
-		previewable := func() bool {
-			info, err := fs.Stat(s.fsys, full)
-			return err == nil && info.Size() <= maxDocumentBytes
-		}
 		if strings.EqualFold(path.Ext(readme), ".md") {
 			if html := s.previewMarkdown(r.Context(), full); html != "" {
 				page.ReadmeName = readme
 				page.Readme = html
 			}
-		} else if previewable() {
-			if text, err := fs.ReadFile(s.fsys, full); err == nil {
-				page.ReadmeName = readme
-				page.ReadmeText = string(text)
-			} else {
-				log.Printf("read %s: %v", full, err)
-			}
+		} else if text, ok := s.previewText(full); ok {
+			page.ReadmeName = readme
+			page.ReadmeText = text
 		}
 	}
 
@@ -8068,10 +8064,38 @@ func sortDirItems(items []dirItem, key string, desc bool) {
 // larger (or non-text) files are simply not inlined.
 const maxBlurbBytes = 512
 
-// readBlurb returns the trimmed contents of the blurb.txt directly inside
-// dir, or "" when there is none or it is too large or not plain text.
-func (s fileServer) readBlurb(dir string) string {
-	blurbPath := path.Join(dir, "blurb.txt")
+// The files that describe a directory, each in order of preference. Like
+// README, they match regardless of capitalization.
+var (
+	blurbNames  = []string{"blurb.txt", "blurb.md"}
+	aboutNames  = []string{"about.md", "about.txt"}
+	readmeNames = []string{"README.md", "README.txt"}
+)
+
+// readBlurb returns the trimmed contents of the blurb directly inside dir
+// (blurb.txt, or else blurb.md, shown as plain text), or "" when there is
+// none or it is too large or not plain text. entries, when the caller has
+// already listed dir, finds the blurb in any capitalization. Without them —
+// a child's row in its parent's listing, where listing every child would be
+// costly — each name is tried directly, which ignores case only on
+// case-insensitive filesystems (the macOS default).
+func (s fileServer) readBlurb(dir string, entries []fs.DirEntry) string {
+	var blurbPath string
+	if entries != nil {
+		if found := findNamed(entries, blurbNames); found != "" {
+			blurbPath = path.Join(dir, found)
+		}
+	} else {
+		for _, name := range blurbNames {
+			if info, err := fs.Stat(s.fsys, path.Join(dir, name)); err == nil && !info.IsDir() {
+				blurbPath = path.Join(dir, name)
+				break
+			}
+		}
+	}
+	if blurbPath == "" {
+		return ""
+	}
 	info, err := fs.Stat(s.fsys, blurbPath)
 	if err != nil || info.IsDir() || info.Size() > maxBlurbBytes {
 		return ""
@@ -8120,19 +8144,24 @@ func (s fileServer) previewMarkdown(ctx context.Context, full string) template.H
 	return template.HTML(html)
 }
 
-// findAbout returns the name of the directory's about.md, an introduction
-// rendered beneath the blurb at the top of the listing.
-func findAbout(entries []fs.DirEntry) string {
-	for _, entry := range entries {
-		if !entry.IsDir() && strings.EqualFold(entry.Name(), "about.md") {
-			return entry.Name()
-		}
+// previewText reads the plain-text file full for inline display in a
+// listing, subject to the same size gate as serveDocument.
+func (s fileServer) previewText(full string) (string, bool) {
+	if info, err := fs.Stat(s.fsys, full); err != nil || info.Size() > maxDocumentBytes {
+		return "", false
 	}
-	return ""
+	text, err := fs.ReadFile(s.fsys, full)
+	if err != nil {
+		log.Printf("read %s: %v", full, err)
+		return "", false
+	}
+	return string(text), true
 }
 
-func findReadme(entries []fs.DirEntry) string {
-	for _, want := range []string{"README.md", "README.txt"} {
+// findNamed returns the name, as cased on disk, of the first file among
+// entries matching one of wants (tried in order), ignoring case.
+func findNamed(entries []fs.DirEntry, wants []string) string {
+	for _, want := range wants {
 		for _, entry := range entries {
 			if !entry.IsDir() && strings.EqualFold(entry.Name(), want) {
 				return entry.Name()
@@ -8192,8 +8221,9 @@ type directoryPage struct {
 	InboxHref  string
 	Crumbs     []crumb
 	Blurb      string
-	AboutName  string        // about.md as cased on disk, titling its section
+	AboutName  string        // about.md or about.txt as named on disk, titling its section
 	About      template.HTML // rendered about.md, shown beneath the blurb
+	AboutText  string        // about.txt contents, when there is no about.md
 	Summary    string
 	SortLinks  []sortLink
 	RawHref    string
@@ -8528,6 +8558,8 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
   div.about-body h3, div.about-body h4 { font-size: 1rem; margin: 0.8rem 0 0.4rem; }
   div.about-body img { max-width: 100%; }
   div.about-body pre { overflow-x: auto; }
+  /* about.txt keeps its line breaks but reads in the page's own font. */
+  div.about-body p.about-text { white-space: pre-wrap; }
   div.sort { margin-bottom: 0.5rem; font-size: 0.85rem; color: #57606a; }
   div.sort a.active { font-weight: 600; color: #1a1a1a; }
   nav a.raw { float: right; font-weight: 400; font-size: 0.85rem; }
@@ -8630,10 +8662,10 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
 <nav class="breadcrumbs" aria-label="Path">{{template "breadcrumbs" .Crumbs}}{{if .RawHref}}<a class="raw" href="{{.RawHref}}">raw</a>{{end}}</nav>
 {{if .InboxHref}}<p><a href="{{.InboxHref}}">Email inbox view</a></p>{{end}}
 {{if .Blurb}}<p class="blurb">{{.Blurb}}</p>
-{{end}}{{if .About}}<section class="about">
+{{end}}{{if .AboutName}}<section class="about">
 <h1 class="about-title">{{.AboutName}}</h1>
 <div class="about-body">
-{{.About}}
+{{if .About}}{{.About}}{{else}}<p class="about-text">{{.AboutText}}</p>{{end}}
 </div>
 </section>
 {{end}}{{if .Summary}}<p class="summary" id="listsum">{{.Summary}}</p>
