@@ -99,7 +99,8 @@ fb .
 
 The command is a shell script at `fb.app/Contents/Resources/bin/fb`. It resolves
 symlinks to find the app that contains it and opens the paths there with
-`open -a`, so each installed copy opens its own files. See
+`open -a`, so each installed copy opens its own files. `fb --version` reads that
+app's `Info.plist` and prints its version, build number, and source revision. See
 [Open from the terminal](../README.md#open-from-the-terminal) for linking it
 after a direct download. The app has no public URL scheme.
 

@@ -132,7 +132,10 @@ fb "My notes.md" /path/to/folder
 ```
 
 Relative paths work, and multiple items open in separate windows. Quote paths
-containing spaces. The command opens the copy of fb it belongs to, so it works
+containing spaces. `fb --version` (or `-v`) prints the app's version, build,
+and source revision; `fb --help` lists the options. Other arguments starting
+with `-` are rejected rather than opened, so put `--` before a path that begins
+with one. The command opens the copy of fb it belongs to, so it works
 with several installed copies. The deprecated formula's `fb` executable starts
 the HTTP server and occupies the same name, so follow the migration steps above
 first. If a formula's `fb` was still installed when you updated the app, Homebrew

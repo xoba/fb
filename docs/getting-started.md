@@ -48,6 +48,9 @@ fb "My notes.md" /path/to/folder
 Relative paths work, and several items open in separate windows. Quote paths that contain
 spaces.
 
+`fb --version` shows which version of the app the command opens, and `fb --help` lists the
+options. To open a file whose name starts with `-`, put `--` before it: `fb -- -notes.md`.
+
 If you downloaded the app directly, link the command onto your `PATH`:
 
 ```sh

@@ -3,25 +3,75 @@
 # links it onto the PATH, so symlinks are resolved to find the app.
 set -eu
 
-case "${1:-}" in
--h | --help)
+usage() {
     cat <<'USAGE'
-Usage: fb [PATH...]
+Usage: fb [OPTION] [PATH...]
 
 Open files and folders in fb. With no PATH, open the current folder.
 Additional paths open in separate windows.
+
+Options:
+  -h, --help     Show this help.
+  -v, --version  Show the version of the fb app this command opens.
+  --             Treat every following argument as a path.
 USAGE
-    exit 0
-    ;;
-esac
+}
+
+self=$(/usr/bin/readlink -f -- "$0")
+app=${self%/Contents/Resources/bin/fb}
+if [ "$app" = "$self" ] || [ ! -d "$app/Contents" ]; then
+    app=
+fi
+
+info() {
+    /usr/bin/plutil -extract "$1" raw -o - "$app/Contents/Info.plist" 2>/dev/null || true
+}
+
+version() {
+    if [ -z "$app" ]; then
+        echo "fb: this copy of the command is not inside fb.app, so it has no version" >&2
+        exit 1
+    fi
+    short=$(info CFBundleShortVersionString)
+    build=$(info CFBundleVersion)
+    revision=$(info FBBuildRevision)
+    echo "fb $short (build $build${revision:+, revision $revision})"
+    echo "$app"
+}
+
+# Options are recognized until "--"; everything else is a path. The loop
+# rebuilds "$@" without the options.
+paths_only=
+for arg do
+    shift
+    if [ -n "$paths_only" ]; then
+        set -- "$@" "$arg"
+        continue
+    fi
+    case "$arg" in
+    --) paths_only=1 ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    -v | --version)
+        version
+        exit 0
+        ;;
+    -?*)
+        echo "fb: unknown option: $arg" >&2
+        echo "Run 'fb --help' for usage, or 'fb -- $arg' to open a file of that name." >&2
+        exit 2
+        ;;
+    *) set -- "$@" "$arg" ;;
+    esac
+done
 
 if [ "$#" -eq 0 ]; then
     set -- .
 fi
 
-self=$(/usr/bin/readlink -f -- "$0")
-app=${self%/Contents/Resources/bin/fb}
-if [ "$app" != "$self" ] && [ -d "$app/Contents" ]; then
+if [ -n "$app" ]; then
     exec /usr/bin/open -a "$app" -- "$@"
 fi
 exec /usr/bin/open -b com.xoba.fb.app -- "$@"
