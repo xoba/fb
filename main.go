@@ -7368,7 +7368,10 @@ func (s fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, name 
 	}
 
 	if about := findAbout(entries); about != "" {
-		page.About = s.previewMarkdown(r.Context(), path.Join(name, about))
+		if html := s.previewMarkdown(r.Context(), path.Join(name, about)); html != "" {
+			page.AboutName = about
+			page.About = html
+		}
 	}
 
 	if readme := findReadme(entries); readme != "" {
@@ -8189,6 +8192,7 @@ type directoryPage struct {
 	InboxHref  string
 	Crumbs     []crumb
 	Blurb      string
+	AboutName  string        // about.md as cased on disk, titling its section
 	About      template.HTML // rendered about.md, shown beneath the blurb
 	Summary    string
 	SortLinks  []sortLink
@@ -8507,18 +8511,23 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
   @media (max-width: 600px) { body { padding: 12px; } }
   a { color: #0969da; text-decoration: none; }
   a:hover { text-decoration: underline; }
-  p.blurb { margin: -0.5rem 0 1rem; color: #57606a; }
-  /* about.md: an introduction between the blurb and the listing, sized as
-     body text with headings kept small so it doesn't outshout the page. */
-  section.about { margin: 0 0 1.25rem; line-height: 1.5; }
-  section.about > :first-child { margin-top: 0; }
-  section.about > :last-child { margin-bottom: 0; }
-  section.about p, section.about ul, section.about ol { margin: 0 0 0.6rem; }
-  section.about h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
-  section.about h2 { font-size: 1.1rem; margin: 1rem 0 0.5rem; }
-  section.about h3, section.about h4 { font-size: 1rem; margin: 0.8rem 0 0.4rem; }
-  section.about img { max-width: 100%; }
-  section.about pre { overflow-x: auto; }
+  /* The blurb and about.md describe the folder in its author's words, so
+     they read in full-contrast black rather than the muted chrome gray. */
+  p.blurb { margin: -0.5rem 0 1rem; color: #000; }
+  /* about.md: an introduction between the blurb and the listing, titled
+     like the README section, with headings kept small so it doesn't
+     outshout the page. */
+  section.about { margin: 0 0 1.25rem; border-top: 1px solid #d0d7de; }
+  section.about h1.about-title { font-size: 1rem; color: #57606a; font-weight: 600; margin: 0.6rem 0; }
+  div.about-body { color: #000; line-height: 1.5; }
+  div.about-body > :first-child { margin-top: 0; }
+  div.about-body > :last-child { margin-bottom: 0; }
+  div.about-body p, div.about-body ul, div.about-body ol { margin: 0 0 0.6rem; }
+  div.about-body h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
+  div.about-body h2 { font-size: 1.1rem; margin: 1rem 0 0.5rem; }
+  div.about-body h3, div.about-body h4 { font-size: 1rem; margin: 0.8rem 0 0.4rem; }
+  div.about-body img { max-width: 100%; }
+  div.about-body pre { overflow-x: auto; }
   div.sort { margin-bottom: 0.5rem; font-size: 0.85rem; color: #57606a; }
   div.sort a.active { font-weight: 600; color: #1a1a1a; }
   nav a.raw { float: right; font-weight: 400; font-size: 0.85rem; }
@@ -8621,8 +8630,11 @@ var directoryTemplate = template.Must(template.New("directory").Parse(browserBre
 <nav class="breadcrumbs" aria-label="Path">{{template "breadcrumbs" .Crumbs}}{{if .RawHref}}<a class="raw" href="{{.RawHref}}">raw</a>{{end}}</nav>
 {{if .InboxHref}}<p><a href="{{.InboxHref}}">Email inbox view</a></p>{{end}}
 {{if .Blurb}}<p class="blurb">{{.Blurb}}</p>
-{{end}}{{with .About}}<section class="about">
-{{.}}
+{{end}}{{if .About}}<section class="about">
+<h1 class="about-title">{{.AboutName}}</h1>
+<div class="about-body">
+{{.About}}
+</div>
 </section>
 {{end}}{{if .Summary}}<p class="summary" id="listsum">{{.Summary}}</p>
 {{end}}{{with .GitLine}}<p class="gitline">git: {{range $i, $it := .}}{{if $i}}<span class="sep"> &middot; </span>{{end}}<span{{if $it.Bad}} class="bad"{{end}}>{{$it.Text}}</span>{{end}}</p>

@@ -686,7 +686,7 @@ func TestDirectoryShowsAboutBeneathBlurb(t *testing.T) {
 				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 			}
 			body := rec.Body.String()
-			about := strings.Index(body, "<section class=\"about\">\n<p>rendered readme</p>\n</section>")
+			about := strings.Index(body, "<section class=\"about\">\n<h1 class=\"about-title\">About.md</h1>\n<div class=\"about-body\">\n<p>rendered readme</p>\n</div>\n</section>")
 			listing := strings.Index(body, `<table class="listing">`)
 			if about < 0 || listing < 0 || about > listing {
 				t.Fatalf("body = %q, want rendered about.md above the listing", body)
