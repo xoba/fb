@@ -604,6 +604,52 @@ private final class BrowserNavigationCheck: NSObject, WKNavigationDelegate {
         guard fresh.canGoForward else { throw FBError.message("Going back should enable Forward") }
     }
 
+    private func checkRemoteLocations() throws {
+        let source = URL(string: "https://example.org/a+b;c/c%20d.MD?x=1+2&raw=1&y=%2F#part%202")!
+        let page = FBLocation.webURL(remoteURL: source)
+        let local = FBLocation.webURL(fileURL: fixtures.appendingPathComponent("sample.md"))
+        let guide = URL(string: "https://example.org/permissions#agent-verification")!
+        guard FBLocation.remoteURL(webURL: page) == source, FBLocation.fileURL(webURL: page) == nil,
+              page.host == "remote", page.fragment(percentEncoded: true) == "part%202",
+              page.absoluteString.contains("1%2B2"), page.absoluteString.contains("b%3Bc"),
+              !FBLocation.isRemote(URL(string: "https://user@example.org/")!),
+              FBLocation.opensAsMarkdown(source, from: local), FBLocation.opensAsMarkdown(guide, from: page),
+              !FBLocation.opensAsMarkdown(guide, from: local),
+              !FBLocation.opensAsMarkdown(URL(string: "https://example.org/a.html")!, from: page),
+              FileDropWebView.linkPreviewText(page.absoluteString, relativeTo: page) == "#part%202" else {
+            throw FBError.message("Remote URL routing lost a query, fragment or origin")
+        }
+    }
+
+    // Opt in to a live round trip. Ordinary smoke checks stay offline.
+    private func checkAgentMail() async throws {
+        let start = URL(string: "https://docs.agentmail.to/agent-onboarding.md")!
+        let next = "https://docs.agentmail.to/permissions#agent-verification"
+        let previousPath = preferences.string(forKey: "lastOpenedPath")
+        let count = finished.count
+        model.open(start)
+        try await waitUntil("online Markdown") { finished.count > count && !model.isLoading }
+        guard try await webView.evaluateJavaScript("document.querySelector('h1')?.textContent") as? String == "Agent Onboarding",
+              model.path == start.absoluteString, !model.canReveal, model.currentFileURL == nil else {
+            throw FBError.message("Could not open the AgentMail guide in fb")
+        }
+        _ = try await webView.evaluateJavaScript("document.querySelector('a[href=\"\(next)\"]').click(); void 0")
+        try await waitUntil("online guide link") { model.path == next && !model.isLoading }
+        guard try await webView.evaluateJavaScript("document.querySelector(':target')?.id") as? String == "agent-verification",
+              model.canGoBack else { throw FBError.message("Online link lost its heading or history") }
+        model.goBack()
+        try await waitUntil("Back to online guide") { model.path == start.absoluteString && !model.isLoading }
+        guard model.canGoForward, previousPath == preferences.string(forKey: "lastOpenedPath") else {
+            throw FBError.message("Online navigation changed local preferences or lost Forward")
+        }
+        let other = "https://www.agentmail.to/auth.md"
+        _ = try await webView.evaluateJavaScript("document.querySelector('a[href=\"\(other)\"]').click(); void 0")
+        try await waitUntil("cross-site Markdown link") { model.path == other && !model.isLoading }
+        guard try await webView.evaluateJavaScript("document.querySelector('h1')?.textContent") as? String == "auth.md" else {
+            throw FBError.message("The linked Markdown file did not render")
+        }
+    }
+
     private func checkHTMLLinkPreview() async throws {
         let finishCount = finished.count
         model.open(fixtures.appendingPathComponent("raw.html"))
@@ -792,6 +838,12 @@ private final class BrowserNavigationCheck: NSObject, WKNavigationDelegate {
         passed.append("formatted printing includes every page without changing the document or zoom")
         try await checkHTMLLinkPreview()
         passed.append("hover preview works on plain HTML with page scripts disabled")
+        try checkRemoteLocations()
+        passed.append("online Markdown URLs keep their query, fragment and separate origin")
+        if ProcessInfo.processInfo.environment["FB_TEST_AGENTMAIL"] == "1" {
+            try await checkAgentMail()
+            passed.append("AgentMail guide opens a heading, goes Back and follows a cross-site Markdown link")
+        }
         // Remove this test-only engine to cause a real transport failure, rather than
         // an ordinary HTTP error page. The active navigation must still show an error.
         FBDestroy(engine.handle)

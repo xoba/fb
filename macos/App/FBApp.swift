@@ -21,7 +21,7 @@ struct FBApp: App {
                 Button("Save a Copy…") { browser?.saveOriginal() }
                     .keyboardShortcut("s", modifiers: [.command, .shift]).disabled(browser == nil)
                 Button("Reveal in Finder") { browser?.reveal() }
-                    .keyboardShortcut("r", modifiers: [.command, .shift]).disabled(browser == nil)
+                    .keyboardShortcut("r", modifiers: [.command, .shift]).disabled(browser?.canReveal != true)
             }
             CommandGroup(replacing: .printItem) {
                 Button("Print…") { browser?.printDocument() }
@@ -113,14 +113,14 @@ final class ApplicationCoordinator {
     }
 
     func openExternal(_ urls: [URL]) {
-        let urls = urls.filter(\.isFileURL)
+        let urls = urls.filter { $0.isFileURL || FBLocation.isRemote($0) }
         guard !urls.isEmpty else { return }
         guard let openWindow else { pendingURLs.append(contentsOf: urls); return }
         if useInitialBrowser, let initialBrowser {
             useInitialBrowser = false
             initialBrowser.open(urls)
         } else {
-            for url in urls { openWindow(BrowserWindowLocation(fileURL: url)) }
+            for url in urls { openWindow(BrowserWindowLocation(url: url)) }
         }
         NSApp.activate()
     }
@@ -143,7 +143,7 @@ final class ApplicationCoordinator {
             existing.webView?.window?.deminiaturize(nil)
             existing.webView?.window?.makeKeyAndOrderFront(nil)
         } else {
-            openWindow?(BrowserWindowLocation(fileURL: url))
+            openWindow?(BrowserWindowLocation(url: url))
         }
         NSApp.activate()
     }
@@ -160,8 +160,7 @@ final class ApplicationCoordinator {
     }
 
     func reopenWindow() {
-        let path = UserDefaults.standard.string(forKey: "lastOpenedPath") ?? NSHomeDirectory()
-        openWindow?(BrowserWindowLocation(path: path))
+        openWindow?(BrowserWindowLocation(url: BrowserWindowLocation.lastOpenedURL))
     }
 }
 

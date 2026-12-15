@@ -15,10 +15,22 @@ show, including folders and files inside archives:
 [A file inside a ZIP](bundle.zip/src/main.go)
 ```
 
-Absolute paths start at the root of your disk, as in `/Volumes/Archive/notes/setup.md`.
+In local files, absolute paths start at the root of your disk, as in
+`/Volumes/Archive/notes/setup.md`.
 
 `file://` links do not work. fb removes them for safety when it renders a document, so
 use a relative or absolute path instead.
+
+## Online Markdown
+
+Click an HTTP or HTTPS link to a `.md` or `.markdown` document to read it in fb.
+Try [Agent Onboarding](https://docs.agentmail.to/agent-onboarding.md), follow a link
+to another guide, then use **Back** to return.
+
+In online documents, fb resolves relative links against the document's final URL
+after redirects. A leading `/` starts at the root of the site. For links without
+a file extension, such as `/permissions#agent-verification`, fb asks the site for
+Markdown. If the site returns a web page, fb opens it in your default browser.
 
 ## Links to headings
 
@@ -36,8 +48,8 @@ Markdown also supports wiki-style links. `[[setup.md]]` links to that file, and
 
 ## Links to lines
 
-Add `#L` and a line number to link to a line of a text file, or give two numbers to link
-to a range:
+Add `#L` and a line number to link to a line of a local text file. Give two numbers
+to link to a range.
 
 ```markdown
 [The main function](main.go#L42)
@@ -120,7 +132,8 @@ the cell into view and flashes it: [row 2, column 3](../examples/formats/library
 
 ## Options in a link
 
-A query can select a particular view of a file:
+A query can select a particular view of a local file. For online documents, fb sends
+the query to the site.
 
 | Add to a link | Effect | Applies to |
 |---------------|--------|------------|

@@ -1,19 +1,23 @@
 #!/bin/sh
-# Opens files and folders in the fb app that contains this script. Homebrew
+# Opens paths and Markdown URLs in the fb app that contains this script. Homebrew
 # links it onto the PATH, so symlinks are resolved to find the app.
 set -eu
 
 usage() {
     cat <<'USAGE'
-Usage: fb [OPTION] [PATH...]
+Usage: fb [OPTION] [PATH | URL]...
 
-Open files and folders in fb. With no PATH, open the current folder.
-Additional paths open in separate windows.
+Open files, folders, or HTTP(S) Markdown URLs in fb.
+With no arguments, open the current folder.
+Additional items open in separate windows.
+
+Open an online guide
+  fb https://docs.agentmail.to/agent-onboarding.md
 
 Options:
   -h, --help     Show this help.
   -v, --version  Show the version of the fb app this command opens.
-  --             Treat every following argument as a path.
+  --             Treat every following argument as a path or URL.
 USAGE
 }
 
@@ -39,7 +43,7 @@ version() {
     echo "$app"
 }
 
-# Options are recognized until "--"; everything else is a path. The loop
+# Options are recognized until "--"; everything else is a path or URL. The loop
 # rebuilds "$@" without the options.
 paths_only=
 for arg do

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -52,7 +53,18 @@ func (s fileServer) resolveRootRelativeLinks(fragment []byte, name string) []byt
 		// root-relative URLs already resolve the way GitHub would.
 		return fragment
 	}
+	return rewriteDocumentLinks(fragment, func(_, raw string) string {
+		if resolved, ok := s.resolveRootURL(repo, raw); ok {
+			return resolved
+		}
+		return raw
+	})
+}
 
+// rewriteDocumentLinks visits href and src in sanitized document markup.
+// Returning an empty URL removes the attribute. Untouched tags keep their
+// original formatting.
+func rewriteDocumentLinks(fragment []byte, resolve func(attr, raw string) string) []byte {
 	z := html.NewTokenizer(bytes.NewReader(fragment))
 	var out bytes.Buffer
 	out.Grow(len(fragment))
@@ -75,14 +87,21 @@ func (s fileServer) resolveRootRelativeLinks(fragment []byte, name string) []byt
 		tok := z.Token()
 		attr := map[string]string{"a": "href", "img": "src"}[tok.Data]
 		rewrote := false
-		for i, a := range tok.Attr {
+		for i := len(tok.Attr) - 1; i >= 0; i-- {
+			a := tok.Attr[i]
 			if a.Namespace != "" || a.Key != attr {
 				continue
 			}
-			if resolved, ok := s.resolveRootURL(repo, a.Val); ok {
-				tok.Attr[i].Val = resolved
-				rewrote = true
+			resolved := resolve(attr, a.Val)
+			if resolved == a.Val {
+				continue
 			}
+			if resolved == "" {
+				tok.Attr = slices.Delete(tok.Attr, i, i+1)
+			} else {
+				tok.Attr[i].Val = resolved
+			}
+			rewrote = true
 		}
 		if rewrote {
 			out.WriteString(tok.String())

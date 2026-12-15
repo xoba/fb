@@ -11,6 +11,7 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     private(set) var isLoading = false
     private(set) var canGoBack = false
     private(set) var canGoForward = false
+    private(set) var canReveal = false
     private(set) var hoveredLink: String?
     var errorMessage: String?
     var showingFind = false
@@ -54,6 +55,13 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
                 },
                 webView.observe(\.canGoForward) { [weak self] _, _ in
                     MainActor.assumeIsolated { self?.syncHistory() }
+                },
+                webView.observe(\.url) { [weak self] view, _ in
+                    MainActor.assumeIsolated {
+                        if let source = view.url.flatMap(FBLocation.remoteURL(webURL:)) {
+                            self?.path = source.absoluteString
+                        }
+                    }
                 }
             ]
             self.webView = webView
@@ -62,29 +70,29 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func start() {
         guard !started else { return }
-        started = true
         open(initialURL)
     }
 
     func open(_ urls: [URL]) {
-        let files = urls.filter(\.isFileURL)
-        guard let first = files.first else { return }
+        let locations = urls.filter { $0.isFileURL || FBLocation.isRemote($0) }
+        guard let first = locations.first else { return }
         open(first)
-        for url in files.dropFirst() { openAdditional?(url) }
+        for url in locations.dropFirst() { openAdditional?(url) }
     }
 
     func open(_ url: URL) {
-        guard url.isFileURL else { return }
+        guard url.isFileURL || FBLocation.isRemote(url) else { return }
+        started = true
         initialURL = url
-        let destination = FBLocation.webURL(fileURL: url)
+        let destination = url.isFileURL ? FBLocation.webURL(fileURL: url) : FBLocation.webURL(remoteURL: url)
         errorMessage = nil
-        path = url.path
+        canReveal = url.isFileURL
+        path = url.isFileURL ? url.path : url.absoluteString
         title = url.lastPathComponent.isEmpty ? "/" : url.lastPathComponent
         handler?.prepareNavigation(to: destination)
         track(webView?.load(URLRequest(url: destination)))
-        // Reading the bundled documentation is not opening one of the user's files:
-        // it should not appear in Open Recent or be reopened at the next launch.
-        guard !FBHelp.isBundled(url) else { return }
+        // Keep online documents and bundled help out of local file history.
+        guard url.isFileURL, !FBHelp.isBundled(url) else { return }
         NSDocumentController.shared.noteNewRecentDocumentURL(url)
         preferences.set(url.path, forKey: "lastOpenedPath")
     }
@@ -106,13 +114,16 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
         } else if panel.runModal() == .OK { open(panel.urls) }
     }
 
-    var currentFileURL: URL? { webView?.url.flatMap(FBLocation.fileURL(webURL:)) ?? initialURL }
+    var currentFileURL: URL? {
+        if let url = webView?.url { return FBLocation.fileURL(webURL: url) }
+        return initialURL.isFileURL ? initialURL : nil
+    }
 
     /// True for the documentation and everything it links to inside the app.
     var isShowingHelp: Bool { currentFileURL.map(FBHelp.isBundled) ?? false }
 
     /// What the toolbar shows. Bundled pages omit the path into the app.
-    var displayPath: String { FBHelp.displayPath(forPath: path) ?? path }
+    var displayPath: String { canReveal ? FBHelp.displayPath(forPath: path) ?? path : path }
 
     func goBack() { track(webView?.goBack()) }
     func goForward() { track(webView?.goForward()) }
@@ -182,6 +193,12 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func saveOriginal() {
         guard let url = webView?.url else { return }
+        if let source = FBLocation.remoteURL(webURL: url) {
+            let name = source.lastPathComponent
+            save(url, suggestedName: (name.isEmpty || name == "/" ? "document" : name) +
+                 (source.pathExtension.isEmpty ? ".md" : ""))
+            return
+        }
         var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         var query = components.queryItems ?? []
         query.removeAll { $0.name == "raw" }
@@ -238,11 +255,18 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     private func updateLocation(_ webView: WKWebView) {
         syncHistory()
         guard let url = webView.url else { return }
+        let fileURL = FBLocation.fileURL(webURL: url)
+        canReveal = fileURL != nil
+        webView.window?.representedURL = fileURL
+        if let source = FBLocation.remoteURL(webURL: url) {
+            path = source.absoluteString
+            title = webView.title.flatMap { $0.isEmpty ? nil : $0 } ?? source.lastPathComponent
+            return
+        }
         path = url.path
         title = FBHelp.windowTitle(forPath: url.path) ??
             webView.title.flatMap { $0.isEmpty ? nil : $0 } ?? url.lastPathComponent
-        webView.window?.representedURL = FBLocation.fileURL(webURL: url)
-        if let fileURL = FBLocation.fileURL(webURL: url), !FBHelp.isBundled(fileURL) {
+        if let fileURL, !FBHelp.isBundled(fileURL) {
             preferences.set(fileURL.path, forKey: "lastOpenedPath")
         }
     }
@@ -294,7 +318,14 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
         if action.targetFrame?.isMainFrame != false { self.webView?.clearLinkHover() }
-        if url.scheme == "fb", url.host == "local" {
+        let fromRemote = action.sourceFrame.request.url?.host == "remote" && action.sourceFrame.request.url?.scheme == "fb"
+        if fromRemote, action.navigationType == .linkActivated, url.isFileURL || (url.scheme == "fb" && url.host == "local") {
+            decisionHandler(.cancel)
+        } else if FBLocation.remoteURL(webURL: url) != nil {
+            guard action.targetFrame?.isMainFrame != false else { decisionHandler(.cancel); return }
+            handler?.prepareNavigation(to: url)
+            decisionHandler(.allow)
+        } else if url.scheme == "fb", url.host == "local" {
             if action.shouldPerformDownload {
                 decisionHandler(.cancel)
                 save(url)
@@ -307,7 +338,11 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
             open(url)
         } else {
             decisionHandler(.cancel)
-            if action.navigationType == .linkActivated, ["https", "http", "mailto"].contains(url.scheme ?? "") {
+            guard action.navigationType == .linkActivated else { return }
+            if FBLocation.opensAsMarkdown(url, from: webView.url) {
+                if action.targetFrame == nil || action.modifierFlags.contains(.command) { openAdditional?(url) }
+                else { open(url) }
+            } else if ["https", "http", "mailto"].contains(url.scheme ?? "") {
                 NSWorkspace.shared.open(url)
             }
         }
@@ -315,7 +350,11 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                  decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
-        if !response.canShowMIMEType, response.isForMainFrame, let url = response.response.url {
+        if response.isForMainFrame, let http = response.response as? HTTPURLResponse,
+           http.statusCode == 415, let url = http.url, let remote = FBLocation.remoteURL(webURL: url) {
+            decisionHandler(.cancel)
+            NSWorkspace.shared.open(remote)
+        } else if !response.canShowMIMEType, response.isForMainFrame, let url = response.response.url {
             decisionHandler(.cancel)
             save(url, suggestedName: response.response.suggestedFilename)
         } else { decisionHandler(.allow) }
@@ -324,7 +363,11 @@ final class BrowserModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let url = navigationAction.request.url else { return nil }
-        if let fileURL = FBLocation.fileURL(webURL: url) {
+        if let remote = FBLocation.remoteURL(webURL: url) {
+            openAdditional?(remote)
+        } else if FBLocation.opensAsMarkdown(url, from: webView.url) {
+            openAdditional?(url)
+        } else if let fileURL = FBLocation.fileURL(webURL: url), webView.url?.host != "remote" {
             openAdditional?(FBLocation.fileURL(path: fileURL.path, fragment: url.fragment(percentEncoded: true)))
         } else if ["https", "http", "mailto"].contains(url.scheme ?? "") { NSWorkspace.shared.open(url) }
         return nil
@@ -382,7 +425,7 @@ final class FileDropWebView: WKWebView {
 
     private func updateLinkHover(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard bounds.contains(point), let pageURL = url, pageURL.scheme == "fb", pageURL.host == "local" else {
+        guard bounds.contains(point), let pageURL = url, pageURL.scheme == "fb" else {
             clearLinkHover()
             return
         }
@@ -410,6 +453,12 @@ final class FileDropWebView: WKWebView {
 
     static func linkPreviewText(_ address: String, relativeTo currentURL: URL? = nil) -> String? {
         guard !address.isEmpty, let url = URL(string: address), url.scheme != nil else { return nil }
+        if let source = FBLocation.remoteURL(webURL: url) {
+            if url.query == currentURL?.query, let fragment = url.fragment(percentEncoded: true) {
+                return "#" + fragment
+            }
+            return source.absoluteString
+        }
         if url.scheme == "fb", url.host == "local",
            let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
             var text = components.path

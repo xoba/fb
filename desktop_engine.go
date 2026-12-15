@@ -39,6 +39,7 @@ type desktopResponse struct {
 type desktopEngine struct {
 	root    *os.Root
 	handler http.Handler
+	pandoc  string
 	mu      sync.Mutex
 	closed  bool
 	active  map[*desktopRequest]struct{}
@@ -93,6 +94,7 @@ func newDesktopEngine(root, pandoc string) (*desktopEngine, error) {
 	return &desktopEngine{
 		root:    osRoot,
 		handler: fileServer{fsys: fsys, pandoc: pandoc, dir: resolved},
+		pandoc:  pandoc,
 		active:  make(map[*desktopRequest]struct{}),
 	}, nil
 }
@@ -199,8 +201,8 @@ func decodeDesktopRequest(inputJSON string) (desktopRequestInput, error) {
 		return input, fmt.Errorf("invalid request JSON: %w", err)
 	}
 	u, err := url.Parse(input.URL)
-	if err != nil || u.Scheme != "fb" || u.Host != "local" || u.User != nil || u.Opaque != "" {
-		return input, errors.New("only fb://local/ URLs are allowed")
+	if err != nil || u.Scheme != "fb" || (u.Host != "local" && u.Host != "remote") || u.User != nil || u.Opaque != "" {
+		return input, errors.New("invalid fb URL")
 	}
 	if strings.ContainsRune(u.Path, '\x00') || (u.Path != "" && !strings.HasPrefix(u.Path, "/")) {
 		return input, errors.New("invalid resource path")
@@ -266,6 +268,10 @@ func (e *desktopEngine) serve(request *desktopRequest, input desktopRequestInput
 		close(request.done)
 	}()
 	u, _ := url.Parse(input.URL) // Already validated by decodeDesktopRequest.
+	if u.Host == "remote" {
+		serveRemoteMarkdown(request.ctx, writer, e.pandoc, u, input.Document)
+		return
+	}
 	// Unlike a server, the bridge sees the fragment. Keep what it says about
 	// lines; the rest of the renderer works from an ordinary request.
 	ctx := withLineTarget(request.ctx, u.Fragment)

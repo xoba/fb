@@ -5,6 +5,10 @@ written for GitHub or for note-taking apps display as you expect.
 
 **Extensions:** `.md`
 
+You can also [open Markdown online](../linking.md#online-markdown). Online documents
+use fb's built-in styles. MathJax, local stylesheets, and the options below apply
+only to local files.
+
 ## What you see
 
 A formatted page with headings, lists, tables, images, code blocks, and links. fb
@@ -65,8 +69,9 @@ See it in the [sample folder](../../examples/directory-demo/README.md).
 
 ## Limits and fallbacks
 
-Files over 32 MiB show as their original text rather than being rendered. A `README.md`
-also renders at the bottom of its folder's [listing](../directory-listings.md).
+Online documents must be UTF-8 and no larger than 32 MiB. Larger local files show as
+plain text. A `README.md` also renders at the bottom of its folder's
+[listing](../directory-listings.md).
 
 ## Try it
 

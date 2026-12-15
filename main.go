@@ -1712,6 +1712,14 @@ type renderOptions struct {
 	toc        bool
 }
 
+var pandocStyleArgs = []string{
+	"-V", `mainfont=-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`,
+	"-V", "monofont=ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+	"-V", "linkcolor=#0969da",
+	"-V", "monobackgroundcolor=#f6f8fa",
+	"-V", "maxwidth=42em",
+}
+
 func (s fileServer) renderDocument(ctx context.Context, name string, opts renderOptions) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -1775,12 +1783,8 @@ func (s fileServer) renderDocument(ctx context.Context, name string, opts render
 				// the title element without a visible title block.
 				"-V", "pagetitle="+path.Base(name),
 				"--include-in-header", header,
-				"-V", `mainfont=-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`,
-				"-V", "monofont=ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-				"-V", "linkcolor=#0969da",
-				"-V", "monobackgroundcolor=#f6f8fa",
-				"-V", "maxwidth=42em",
 			)
+			args = append(args, pandocStyleArgs...)
 			// The healthz/version footer is appended after sanitization
 			// (see below), not via pandoc's --include-after-body, so its
 			// markup keeps its inline styles.
@@ -8754,7 +8758,9 @@ var pandocHeader = `<link rel="icon" href="/` + assetPrefix + `/favicon.png">
     chtml: { fontURL: "/` + assetPrefix + `/mathjax/output/chtml/fonts/woff-v2" }
   };
 </script>
-<style>
+` + pandocStyle + dropJS + freshBackJS
+
+const pandocStyle = `<style>
   :root {
     color-scheme: light;
   }
@@ -8812,4 +8818,4 @@ var pandocHeader = `<link rel="icon" href="/` + assetPrefix + `/favicon.png">
     }
   }
 </style>
-` + dropJS + freshBackJS
+`

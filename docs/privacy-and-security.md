@@ -26,7 +26,8 @@ used in these cases:
 |------|------|---------|
 | Map tiles | Viewing a photo with GPS coordinates | OpenStreetMap |
 | Remote images and stylesheets | A document you open refers to them | Wherever the document says |
-| Links you click | Websites and email links open outside fb | Your browser or mail app |
+| [Online Markdown](linking.md#online-markdown) | Opening a URL, following a document link, reloading, or saving a copy | The site hosting the document |
+| Other links you click | Ordinary web pages and email links open outside fb | Your browser or mail app |
 
 Requests for map tiles reveal your IP address and the general location of the photo to
 OpenStreetMap. Email is stricter than other documents: its remote images are removed, so
@@ -38,6 +39,8 @@ Files you open might have been written by anyone, so fb limits what they can do:
 
 - **Scripts do not run.** Scripts, styles, event handlers, and non-web links are removed
   from rendered documents. Formatting, images, anchors, and tables remain.
+- **Online Markdown is isolated from local files.** It can load HTTPS images but has
+  no access to your files or local `.fb.css` stylesheets.
 - **HTML and SVG are sandboxed.** They display, but their scripts never run.
 - **Email is sanitized further.** Scripts, forms, message styling, and remote images are
   removed.

@@ -123,17 +123,26 @@ checksums, dependency notices, and Pandoc source materials. See the
 
 ### Open from the terminal
 
-The cask installs an `fb` command that opens files and folders in the app:
+The cask installs an `fb` command that opens files, folders, and online Markdown
+documents in the app.
 
 ```sh
 fb                                   # the current folder
 fb README.md
 fb "My notes.md" /path/to/folder
+fb https://docs.agentmail.to/agent-onboarding.md
 ```
 
-Relative paths work, and multiple items open in separate windows. Quote paths
-containing spaces. `fb --version` (or `-v`) prints the app's version, build,
-and source revision; `fb --help` lists the options. Other arguments starting
+You can mix local paths and HTTP or HTTPS URLs. Each item opens in its own
+window. Quote paths containing spaces and URLs containing shell characters
+such as `?` or `&`.
+
+Follow [Markdown links](docs/linking.md#online-markdown) in the same window
+and use Back to return. For links like `/quickstart` in an online document,
+fb asks the site for Markdown. Ordinary web pages open in your default browser.
+
+`fb --version` (or `-v`) prints the app's version, build, and source revision.
+`fb --help` lists the options. Other arguments starting
 with `-` are rejected rather than opened, so put `--` before a path that begins
 with one. The command opens the copy of fb it belongs to, so it works
 with several installed copies. The deprecated formula's `fb` executable starts
@@ -158,9 +167,8 @@ open -b com.xoba.fb.app -- README.md
 open -a "$HOME/Applications/fb.app" -- .
 ```
 
-Pass paths directly, without `--args`, so macOS delivers file-open events to the
-app. No public URL scheme is registered. The `fb://` addresses used inside the
-app are private to its web view; use filesystem paths instead.
+Pass paths or URLs directly, without `--args`, so macOS delivers them to the
+app. The `fb://` addresses used inside the app are private to its web view.
 
 ### Command-line browser and service (deprecated)
 

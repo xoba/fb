@@ -9,9 +9,9 @@ menus. The menu commands act on the frontmost window.
 |---------|--------------|
 | Back and Forward | Move through this window's history |
 | Folder | Opens files or folders |
-| Path | Shows where you are. You can select and copy it |
-| Reload | Reads the file again and redraws the page |
-| Reveal in Finder | Shows the current file in a Finder window |
+| Path | Shows the current path or URL. You can select and copy it |
+| Reload | Reads the document again and redraws the page |
+| Reveal in Finder | Shows the current file in Finder. Disabled for online documents |
 
 fb always reads your current files, so **Reload** picks up any changes you have made
 since the page opened. Going Back also shows a fresh copy of the page and returns you to
@@ -46,16 +46,16 @@ PDF** in the print dialog.
 **File > Save a Copy…** (⇧⌘S) saves the original file to a location you choose. You get
 the original bytes rather than the rendered page, so saving a Markdown file gives you the
 Markdown. It can replace an existing file at the destination, after the usual macOS
-confirmation.
+confirmation. For [online Markdown](linking.md#online-markdown), fb downloads the
+source again, so the saved copy includes any changes since you opened the page.
 
 This is the only command in fb that writes a file you asked for. See
 [Privacy and security](privacy-and-security.md).
 
 ## Rendered and raw views
 
-fb renders files for reading, but the original is always one click away: rendered pages
-have a **raw** link in their top-right corner. Adding `?raw=1` to a link does the same
-thing, which is useful when you want one document to link to another's source.
+Many local files have a **raw** link in the top-right corner of the rendered page.
+You can also add `?raw=1` to a local link to open another document's source.
 
 When fb cannot display a file at all, it offers to save a copy instead.
 

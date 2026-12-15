@@ -8,13 +8,13 @@
       "fbmac"
     ]
   },
-  "packageCount": 431,
+  "packageCount": 432,
   "moduleCount": 36,
   "selection": "Production go list -deps graph, without tests. License/notice files in each compiled package directory and its ancestors through the module root are retained. Upstream aggregate notices remain intact, including any conditional or test-related attribution they contain; that does not imply those additional components are linked.",
   "components": [
     {
       "name": "Go toolchain and standard library",
-      "version": "go1.27.4",
+      "version": "go1.27.5",
       "source": "https://go.dev/",
       "notices": [
         {

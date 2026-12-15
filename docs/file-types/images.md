@@ -16,8 +16,8 @@ Photos also show their full EXIF details, with photography fields written natura
 ### Maps
 
 A photo with GPS coordinates gets a map below the details with a dot at its location, along with
-links to OpenStreetMap and Apple Maps. **This is the one feature that needs a connection:** the map
-is built from OpenStreetMap's tiles, which are requested when you view the photo. See
+links to OpenStreetMap and Apple Maps. The map needs an internet connection because fb
+requests tiles from OpenStreetMap when you view the photo. See
 [Privacy and security](../privacy-and-security.md).
 
 ### HEIC and TIFF

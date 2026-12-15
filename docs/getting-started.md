@@ -21,17 +21,17 @@ is: nothing is imported, moved, or uploaded.
 Each window has its own history, like a browser tab. **File > New fb Window** opens another
 at your last location, and links opened in a new window keep any anchor they name.
 
-fb reopens your most recent location the next time you start it. Help pages do not count
-as a location, so reading them does not change where fb starts.
+fb reopens your last local file or folder the next time you start it. Help pages and
+online documents stay out of **Open Recent** and do not change where fb starts.
 
 ## Following links
 
 Click a file or folder to open it in the same window. Use the toolbar's Back and Forward
 buttons, ⌘\[ and ⌘\], or a two-finger swipe to move through your history.
 
-Links to websites and email addresses open in your default browser and mail app. To see
-where a link goes before you click it, hover over it: the destination appears at the
-bottom of the window.
+Links to [online Markdown](linking.md#online-markdown) open in fb. Ordinary web pages
+open in your default browser and email addresses open in your mail app. Hover over a
+link to see its destination at the bottom of the window.
 
 See [Navigating](navigating.md) for everything else in the toolbar and menus.
 
@@ -43,10 +43,11 @@ The Homebrew installation includes an `fb` command:
 fb                                   # the current folder
 fb README.md
 fb "My notes.md" /path/to/folder
+fb https://docs.agentmail.to/agent-onboarding.md
 ```
 
-Relative paths work, and several items open in separate windows. Quote paths that contain
-spaces.
+Mix local paths and Markdown URLs in one command to open them in separate windows.
+Quote paths containing spaces and URLs containing `?` or `&`.
 
 `fb --version` shows which version of the app the command opens, and `fb --help` lists the
 options. To open a file whose name starts with `-`, put `--` before it: `fb -- -notes.md`.

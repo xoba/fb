@@ -3,18 +3,11 @@ import SwiftUI
 import WebKit
 
 struct BrowserWindowLocation: Codable, Hashable {
-    var path: String
-    var fragment: String?
+    var url: URL
     var id = UUID()
 
-    init(path: String, fragment: String? = nil) {
-        self.path = path
-        self.fragment = fragment
-    }
-
-    /// Carries the URL's #anchor, so a line or heading survives into a new window.
-    init(fileURL: URL) {
-        self.init(path: fileURL.path, fragment: fileURL.fragment(percentEncoded: true))
+    static var lastOpenedURL: URL {
+        URL(fileURLWithPath: UserDefaults.standard.string(forKey: "lastOpenedPath") ?? NSHomeDirectory())
     }
 }
 
@@ -31,8 +24,7 @@ struct BrowserView: View {
     @State private var model: BrowserModel
 
     init(location: BrowserWindowLocation?) {
-        let path = location?.path ?? UserDefaults.standard.string(forKey: "lastOpenedPath") ?? NSHomeDirectory()
-        _model = State(initialValue: BrowserModel(fileURL: FBLocation.fileURL(path: path, fragment: location?.fragment)))
+        _model = State(initialValue: BrowserModel(fileURL: location?.url ?? BrowserWindowLocation.lastOpenedURL))
     }
 
     var body: some View {
@@ -94,12 +86,13 @@ struct BrowserView: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Reload", systemImage: "arrow.clockwise") { model.reload() }
                 Button("Reveal in Finder", systemImage: "folder.badge.gearshape") { model.reveal() }
+                    .disabled(!model.canReveal)
             }
         }
         .onAppear {
             let openWindowAction = openWindow
             model.openAdditional = { url in
-                openWindowAction(value: BrowserWindowLocation(fileURL: url))
+                openWindowAction(value: BrowserWindowLocation(url: url))
             }
             ApplicationCoordinator.shared.register(model: model, openWindow: { location in
                 openWindowAction(value: location)
@@ -195,7 +188,7 @@ private struct ToolbarFindField: NSViewRepresentable {
         var parent: ToolbarFindField
         init(_ parent: ToolbarFindField) { self.parent = parent }
 
-        @objc func submit() { parent.find() }
+        @MainActor @objc func submit() { parent.find() }
 
         func controlTextDidChange(_ notification: Notification) {
             guard let field = notification.object as? NSSearchField else { return }

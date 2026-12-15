@@ -43,13 +43,18 @@ final class FBSchemeHandler: NSObject, WKURLSchemeHandler, WKScriptMessageHandle
     }
 
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
-        guard let url = urlSchemeTask.request.url, url.scheme == "fb", url.host == "local" else {
-            urlSchemeTask.didFailWithError(FBError.message("This address is not a local fb document."))
+        guard let url = urlSchemeTask.request.url, url.scheme == "fb" else {
+            urlSchemeTask.didFailWithError(URLError(.unsupportedURL))
             return
         }
         let request = urlSchemeTask.request
-        let document = navigationURLs.remove(Self.resourceKey(url)) != nil ||
-            (request.value(forHTTPHeaderField: "Accept")?.contains("text/html") ?? false)
+        let prepared = navigationURLs.remove(Self.resourceKey(url)) != nil
+        // Never turn a subresource request into a network fetch.
+        guard url.host == "local" || (prepared && FBLocation.remoteURL(webURL: url) != nil) else {
+            urlSchemeTask.didFailWithError(URLError(.unsupportedURL))
+            return
+        }
+        let document = prepared || (request.value(forHTTPHeaderField: "Accept")?.contains("text/html") ?? false)
         let operation = FBEngineRequest(engine: engine, description: FBRequestDescription(
             url: url.absoluteString, method: request.httpMethod ?? "GET",
             headers: request.allHTTPHeaderFields ?? [:], document: document,

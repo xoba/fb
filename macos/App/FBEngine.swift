@@ -97,6 +97,48 @@ final class FBEngineRequest: @unchecked Sendable {
 }
 
 enum FBLocation {
+    static func isRemote(_ url: URL) -> Bool {
+        ["https", "http"].contains(url.scheme?.lowercased() ?? "") &&
+            url.host?.isEmpty == false && url.user == nil && url.password == nil
+    }
+
+    /// Keep the source URL (including its query) separate from local paths
+    /// and renderer options. WebKit handles the outer fragment as usual.
+    static func webURL(remoteURL: URL) -> URL {
+        var source = URLComponents(url: remoteURL, resolvingAgainstBaseURL: false)!
+        var page = URLComponents()
+        page.scheme = "fb"
+        page.host = "remote"
+        page.path = "/"
+        page.percentEncodedFragment = source.percentEncodedFragment
+        source.fragment = nil
+        page.queryItems = [URLQueryItem(name: "url", value: source.string)]
+        // Go's query decoder treats + as a space and rejects unescaped ;.
+        page.percentEncodedQuery = page.percentEncodedQuery?
+            .replacingOccurrences(of: "+", with: "%2B")
+            .replacingOccurrences(of: ";", with: "%3B")
+        return page.url!
+    }
+
+    static func remoteURL(webURL: URL) -> URL? {
+        guard webURL.scheme == "fb", webURL.host == "remote", webURL.path == "/",
+              let page = URLComponents(url: webURL, resolvingAgainstBaseURL: false),
+              let address = page.queryItems?.first(where: { $0.name == "url" })?.value,
+              var source = URLComponents(string: address) else { return nil }
+        source.percentEncodedFragment = page.percentEncodedFragment
+        guard let url = source.url, isRemote(url) else { return nil }
+        return url
+    }
+
+    static func opensAsMarkdown(_ url: URL, from page: URL?) -> Bool {
+        guard isRemote(url) else { return false }
+        switch url.pathExtension.lowercased() {
+        case "md", "markdown": return true
+        case "": return page?.scheme == "fb" && page?.host == "remote"
+        default: return false
+        }
+    }
+
     static func webURL(fileURL: URL) -> URL {
         var components = URLComponents()
         components.scheme = "fb"
