@@ -5,9 +5,9 @@ written for GitHub or for note-taking apps display as you expect.
 
 **Extensions:** `.md`
 
-You can also [open Markdown online](../linking.md#online-markdown). Online documents
-use fb's built-in styles. MathJax, local stylesheets, and the options below apply
-only to local files.
+You can also [open Markdown online](../linking.md#online-markdown). fb reads online
+documents as GitHub Flavored Markdown and uses its built-in styles. MathJax,
+local stylesheets, and the options below apply only to local files.
 
 ## What you see
 

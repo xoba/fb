@@ -10,21 +10,21 @@ import (
 	"strings"
 )
 
-// renderRemoteMarkdown uses the local reader's Markdown dialect and layout,
-// but only the built-in CSS goes in the head. Pandoc works from stdin in
-// sandbox mode, without embedding resources or looking up local stylesheets.
+// Online guides often put a title after the language on a code fence.
+// Pandoc's GFM reader recognizes these fences and keeps links inside inert.
+// Keep metadata out of the head and use only the built-in layout and CSS.
 func renderRemoteMarkdown(ctx context.Context, pandoc string, base *url.URL, content []byte) ([]byte, error) {
 	title := path.Base(base.Path)
 	if title == "/" || title == "." {
 		title = base.Hostname()
 	}
 	args := []string{
-		"--sandbox", "-f", pandocFormats[".md"] + "-pandoc_title_block",
+		"--sandbox", "-f", "gfm-yaml_metadata_block+wikilinks_title_after_pipe+attributes",
 		"-s", "--reference-location=section", "--math-method=plain",
 		"-V", "pagetitle=" + html.EscapeString(title),
 		"-V", "header-includes=" + pandocStyle,
 	}
-	out, err := runPandoc(ctx, pandoc, append(args, pandocStyleArgs...), repairPastedMath(content))
+	out, err := runPandoc(ctx, pandoc, append(args, pandocStyleArgs...), content)
 	if err != nil {
 		return nil, err
 	}

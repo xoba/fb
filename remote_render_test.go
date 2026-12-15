@@ -20,6 +20,8 @@ func TestRenderRemoteMarkdown(t *testing.T) {
 	}
 	const source = `# Start Here
 
+` + "```python title=\"Python\"\n# Example\nurl = \"https://example.org/inert\"\n```\n" + `
+
 [Next](next.md?one=a&two=b#heading)
 [Other](../other%20notes.md)
 [Root](/permissions#agent-verification)
@@ -47,6 +49,7 @@ func TestRenderRemoteMarkdown(t *testing.T) {
 	for _, want := range []string{
 		`<title>&lt;script&gt;.md</title>`, `max-width: 42em`, `color-scheme: light;`,
 		`id="start-here"`, `href="#start-here"`,
+		`<code class="sourceCode python">`, `https://example.org/inert`,
 		`href="https://docs.example.org/v2/guide/next.md?one=a&amp;two=b#heading"`,
 		`href="https://docs.example.org/v2/other%20notes.md"`,
 		`href="https://docs.example.org/permissions#agent-verification"`,
@@ -59,7 +62,8 @@ func TestRenderRemoteMarkdown(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	for _, banned := range []string{"<script", "<base", "fb:", "file:", "javascript:", "onerror", "user@", "/_fb/"} {
+	for _, banned := range []string{"<script", "<base", "fb:", "file:", "javascript:", "onerror", "user@", "/_fb/",
+		"```", `id="example"`, `href="https://example.org/inert"`} {
 		if strings.Contains(page, banned) {
 			t.Errorf("unexpected %s in remote page", banned)
 		}

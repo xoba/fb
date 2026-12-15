@@ -633,6 +633,14 @@ private final class BrowserNavigationCheck: NSObject, WKNavigationDelegate {
               model.path == start.absoluteString, !model.canReveal, model.currentFileURL == nil else {
             throw FBError.message("Could not open the AgentMail guide in fb")
         }
+        guard try await webView.evaluateJavaScript("""
+            document.querySelector('pre code.python')?.textContent.includes('from agentmail import AgentMail') &&
+            document.querySelector('pre code.typescript') !== null &&
+            document.querySelector('pre a[href^="https:"]') === null &&
+            document.querySelectorAll('h1').length === 1
+            """) as? Bool == true else {
+            throw FBError.message("Code samples in the AgentMail guide escaped their fences")
+        }
         _ = try await webView.evaluateJavaScript("document.querySelector('a[href=\"\(next)\"]').click(); void 0")
         try await waitUntil("online guide link") { model.path == next && !model.isLoading }
         guard try await webView.evaluateJavaScript("document.querySelector(':target')?.id") as? String == "agent-verification",
