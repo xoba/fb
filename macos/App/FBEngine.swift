@@ -97,6 +97,20 @@ final class FBEngineRequest: @unchecked Sendable {
 }
 
 enum FBLocation {
+    /// The bundled command uses a private URL for local line links because
+    /// Launch Services removes the fragment of a file URL.
+    static func externalURL(_ url: URL) -> URL? {
+        if url.isFileURL || isRemote(url) { return url }
+        guard url.scheme == "fb-line", url.host == "local",
+              let fragment = url.fragment(percentEncoded: true),
+              fragment.wholeMatch(of: /L[1-9][0-9]*(-L?[1-9][0-9]*)?/) != nil,
+              let encoded = url.query(percentEncoded: true),
+              let data = Data(base64Encoded: encoded),
+              let path = String(data: data, encoding: .utf8),
+              path.hasPrefix("/"), !path.utf8.contains(0) else { return nil }
+        return fileURL(path: path, fragment: fragment)
+    }
+
     static func isRemote(_ url: URL) -> Bool {
         ["https", "http"].contains(url.scheme?.lowercased() ?? "") &&
             url.host?.isEmpty == false && url.user == nil && url.password == nil

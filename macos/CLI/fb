@@ -1,7 +1,7 @@
-#!/bin/sh
+#!/bin/bash
 # Opens paths and Markdown URLs in the fb app that contains this script. Homebrew
 # links it onto the PATH, so symlinks are resolved to find the app.
-set -eu
+set -euo pipefail
 
 usage() {
     cat <<'USAGE'
@@ -10,6 +10,11 @@ Usage: fb [OPTION] [PATH | URL]...
 Open files, folders, or HTTP(S) Markdown URLs in fb.
 With no arguments, open the current folder.
 Additional items open in separate windows.
+
+Open a local file at a line or range
+  fb 'main.go#L55'
+  fb 'main.go#L55-L65'
+An existing filename including the # takes precedence.
 
 Open an online guide
   fb https://docs.agentmail.to/agent-onboarding.md
@@ -74,6 +79,24 @@ done
 if [ "$#" -eq 0 ]; then
     set -- .
 fi
+
+# macOS open treats # as a literal in a path and drops fragments from file:
+# URLs. Send line links directly to our app using an unregistered scheme.
+# Base64 keeps even spaces, # and ? in the path separate from the anchor.
+line_target='^(.+)#(L[1-9][0-9]*(-L?[1-9][0-9]*)?)$'
+for arg do
+    shift
+    if [[ "$arg" != *://* && "$arg" =~ $line_target && ! -e "$arg" && ! -L "$arg" ]]; then
+        file=${BASH_REMATCH[1]}
+        fragment=${BASH_REMATCH[2]}
+        if [[ -f "$file" ]]; then
+            [[ "$file" == /* ]] || file=$PWD/$file
+            encoded=$(printf '%s' "$file" | /usr/bin/base64)
+            arg="fb-line://local?$encoded#$fragment"
+        fi
+    fi
+    set -- "$@" "$arg"
+done
 
 if [ -n "$app" ]; then
     exec /usr/bin/open -a "$app" -- "$@"

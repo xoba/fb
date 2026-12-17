@@ -181,7 +181,32 @@ final class SmokeCheck: NSObject, WKNavigationDelegate {
         "(() => { const n = document.getElementById('\(id)'); if (!n || !n.parentElement.classList.contains('line-target')) return false; const top = n.getBoundingClientRect().top; return top > 0.2 * innerHeight && top < 0.4 * innerHeight; })()"
     }
 
+    private func checkCommandLineLinks() async throws {
+        let output = try String(contentsOf: fixtures.appendingPathComponent("cli-args.txt"), encoding: .utf8)
+        let args = output.split(separator: "\n").map(String.init)
+        guard args.count == 7,
+              args.dropFirst(2) == ["lines.go#L42", "lines.go#L0", "lines.go#L5x", "https://example.com/a.md#L12", "lines.go"],
+              FBLocation.externalURL(URL(string: "fb-line://local?YWJj#L1")!) == nil,
+              FBLocation.externalURL(URL(string: "fb-line://local?L2E=#other")!) == nil else {
+            throw FBError.message("Unexpected command-line arguments or invalid line link accepted")
+        }
+        for (arg, name, line, count) in [(args[0], "lines.go", 55, 1), (args[1], "-café #1?.txt", 150, 4)] {
+            guard let url = URL(string: arg), let file = FBLocation.externalURL(url),
+                  file.path == fixtures.appendingPathComponent(name).path else {
+                throw FBError.message("Command-line link lost its path: \(name)")
+            }
+            let page = FBLocation.webURL(fileURL: file)
+            try await navigate("command-line link") {
+                handler.prepareNavigation(to: page)
+                webView.load(URLRequest(url: page))
+            }
+            try await waitFor("command-line link highlights \(name) at line \(line)",
+                              "\(targeted("L\(line)")) && document.querySelectorAll('.line-target').length === \(count)")
+        }
+    }
+
     private func checkLineAnchors() async throws {
+        try await checkCommandLineLinks()
         let linkedFile = FBLocation.fileURL(path: "/tmp/a b.go", fragment: "L5")
         guard FBLocation.webURL(fileURL: linkedFile).absoluteString == "fb://local/tmp/a%20b.go#L5",
               linkedFile.fragment(percentEncoded: true) == "L5" else {

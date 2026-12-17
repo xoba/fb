@@ -129,9 +129,15 @@ documents in the app.
 ```sh
 fb                                   # the current folder
 fb README.md
+fb 'desktop_remote.go#L55'           # line 55
+fb 'desktop_remote.go#L55-L65'       # lines 55 through 65
 fb "My notes.md" /path/to/folder
 fb https://docs.agentmail.to/agent-onboarding.md
 ```
+
+Use the same [line anchors](docs/linking.md#links-to-lines) in Markdown links
+and on local paths in the terminal. If a file named `desktop_remote.go#L55`
+exists, the command opens that file.
 
 You can mix local paths and HTTP or HTTPS URLs. Each item opens in its own
 window. Quote paths containing spaces and URLs containing shell characters
@@ -168,7 +174,8 @@ open -a "$HOME/Applications/fb.app" -- .
 ```
 
 Pass paths or URLs directly, without `--args`, so macOS delivers them to the
-app. The `fb://` addresses used inside the app are private to its web view.
+app. Use `fb` for line anchors because `open` treats `#` as part of the filename.
+The `fb://` addresses used inside the app are private to its web view.
 
 ### Command-line browser and service (deprecated)
 

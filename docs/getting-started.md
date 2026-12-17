@@ -42,6 +42,8 @@ The Homebrew installation includes an `fb` command:
 ```sh
 fb                                   # the current folder
 fb README.md
+fb 'main.go#L55'                     # line 55
+fb 'main.go#L55-L65'                 # lines 55 through 65
 fb "My notes.md" /path/to/folder
 fb https://docs.agentmail.to/agent-onboarding.md
 ```
@@ -59,8 +61,9 @@ sudo mkdir -p /usr/local/bin
 sudo ln -s /Applications/fb.app/Contents/Resources/bin/fb /usr/local/bin/fb
 ```
 
-macOS's `open` command works too, as in `open -b com.xoba.fb.app -- README.md`. The app
-has no public URL scheme: its `fb://` addresses are private to its own windows.
+You can also open a file with `open -b com.xoba.fb.app -- README.md`. To jump to
+[a line or range](linking.md#links-to-lines), use `fb` because macOS's `open` treats
+`#` as part of the filename. The app's `fb://` addresses are private to its own windows.
 
 ## Installing and updating
 

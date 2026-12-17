@@ -113,7 +113,7 @@ final class ApplicationCoordinator {
     }
 
     func openExternal(_ urls: [URL]) {
-        let urls = urls.filter { $0.isFileURL || FBLocation.isRemote($0) }
+        let urls = urls.compactMap(FBLocation.externalURL)
         guard !urls.isEmpty else { return }
         guard let openWindow else { pendingURLs.append(contentsOf: urls); return }
         if useInitialBrowser, let initialBrowser {

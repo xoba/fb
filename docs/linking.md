@@ -64,6 +64,22 @@ line into view and highlights it. Try it:
 To get the anchor for a line you are looking at, hover over its line number. The link
 preview at the bottom of the window shows it.
 
+### Opening a line from the terminal
+
+In the [`fb` command](getting-started.md#opening-from-the-terminal), append `#L`
+and the line number or range to a local path. Relative paths start in your current folder.
+
+```sh
+fb 'main.go#L42'
+fb 'main.go#L10-L20'
+```
+
+If the full filename exists, it takes precedence. For example, if your folder contains
+both `main.go` and `main.go#L42`, the first command opens the file named `main.go#L42`.
+
+The macOS `open` command treats `#` in a path as part of the filename, and macOS
+removes the anchor from a `file://` URL.
+
 ### Which files can be linked to
 
 **Every text file**, whether or not it normally shows line numbers:
@@ -120,10 +136,6 @@ other file work.
 
 A heading given the custom anchor `{#L12}` cannot be linked to, because the line meaning
 takes priority.
-
-Line links are for documents rather than the command line, because the `open` command
-cannot pass an anchor to fb. It treats a `#` in a path as part of the filename, and macOS
-removes the anchor from a `file://` URL.
 
 ## Links to table cells
 
