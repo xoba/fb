@@ -2,9 +2,12 @@
 
 ## Git
 
-Commit and push repository changes at the end of every turn. Push to both
-configured remotes, `origin` and `github`. Do not create empty commits when
-there are no changes. Run the repository's pre-publish scan before pushing.
+At the end of each turn, commit and push any changes you made to tracked files
+and any new files that belong in version control. If you made no such changes,
+skip both. Never create an empty commit just to record a turn.
+
+Run the repository's pre-publish scan before pushing. Push to both configured
+remotes, `origin` and `github`.
 
 ## macOS deployment
 
