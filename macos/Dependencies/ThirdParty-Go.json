@@ -8,7 +8,7 @@
       "fbmac"
     ]
   },
-  "packageCount": 432,
+  "packageCount": 437,
   "moduleCount": 36,
   "selection": "Production go list -deps graph, without tests. License/notice files in each compiled package directory and its ancestors through the module root are retained. Upstream aggregate notices remain intact, including any conditional or test-related attribution they contain; that does not imply those additional components are linked.",
   "components": [
@@ -184,9 +184,9 @@
     },
     {
       "name": "github.com/klauspost/compress",
-      "version": "v1.20.4",
+      "version": "v1.21.0",
       "sourceModule": "github.com/klauspost/compress",
-      "sourceVersion": "v1.20.4",
+      "sourceVersion": "v1.21.0",
       "packages": [
         "github.com/klauspost/compress",
         "github.com/klauspost/compress/flate",
@@ -194,6 +194,7 @@
         "github.com/klauspost/compress/gzip",
         "github.com/klauspost/compress/huff0",
         "github.com/klauspost/compress/internal/le",
+        "github.com/klauspost/compress/internal/pool",
         "github.com/klauspost/compress/internal/race",
         "github.com/klauspost/compress/internal/regmask",
         "github.com/klauspost/compress/internal/snapref",
@@ -273,9 +274,9 @@
     },
     {
       "name": "github.com/parquet-go/bitpack",
-      "version": "v1.1.0",
+      "version": "v1.1.1",
       "sourceModule": "github.com/parquet-go/bitpack",
-      "sourceVersion": "v1.1.0",
+      "sourceVersion": "v1.1.1",
       "packages": [
         "github.com/parquet-go/bitpack",
         "github.com/parquet-go/bitpack/unsafecast"
@@ -289,9 +290,9 @@
     },
     {
       "name": "github.com/parquet-go/jsonlite",
-      "version": "v1.5.5",
+      "version": "v1.5.7",
       "sourceModule": "github.com/parquet-go/jsonlite",
-      "sourceVersion": "v1.5.5",
+      "sourceVersion": "v1.5.7",
       "packages": [
         "github.com/parquet-go/jsonlite"
       ],
@@ -304,9 +305,9 @@
     },
     {
       "name": "github.com/parquet-go/parquet-go",
-      "version": "v0.32.0",
+      "version": "v0.34.2",
       "sourceModule": "github.com/parquet-go/parquet-go",
-      "sourceVersion": "v0.32.0",
+      "sourceVersion": "v0.34.2",
       "packages": [
         "github.com/parquet-go/parquet-go",
         "github.com/parquet-go/parquet-go/bloom",
@@ -320,6 +321,7 @@
         "github.com/parquet-go/parquet-go/compress/zstd",
         "github.com/parquet-go/parquet-go/deprecated",
         "github.com/parquet-go/parquet-go/encoding",
+        "github.com/parquet-go/parquet-go/encoding/alp",
         "github.com/parquet-go/parquet-go/encoding/bitpacked",
         "github.com/parquet-go/parquet-go/encoding/bytestreamsplit",
         "github.com/parquet-go/parquet-go/encoding/delta",
@@ -332,7 +334,10 @@
         "github.com/parquet-go/parquet-go/hashprobe/wyhash",
         "github.com/parquet-go/parquet-go/internal/bytealg",
         "github.com/parquet-go/parquet-go/internal/debug",
+        "github.com/parquet-go/parquet-go/internal/decodelimit",
+        "github.com/parquet-go/parquet-go/internal/deltalength",
         "github.com/parquet-go/parquet-go/internal/memory",
+        "github.com/parquet-go/parquet-go/internal/thriftcompact",
         "github.com/parquet-go/parquet-go/internal/unsafecast",
         "github.com/parquet-go/parquet-go/sparse",
         "github.com/parquet-go/parquet-go/variant"
@@ -354,9 +359,9 @@
     },
     {
       "name": "github.com/pierrec/lz4/v4",
-      "version": "v4.1.33",
+      "version": "v4.1.35",
       "sourceModule": "github.com/pierrec/lz4/v4",
-      "sourceVersion": "v4.1.33",
+      "sourceVersion": "v4.1.35",
       "packages": [
         "github.com/pierrec/lz4/v4",
         "github.com/pierrec/lz4/v4/internal/lz4block",
@@ -368,6 +373,10 @@
         {
           "path": "LICENSE",
           "sha256": "6a358d2540ca14048f02d366f23787c0a480157e58f058113f0e27168dd4e447"
+        },
+        {
+          "path": "LICENSE-lz4",
+          "sha256": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c"
         }
       ]
     },
@@ -511,9 +520,9 @@
     },
     {
       "name": "golang.org/x/crypto",
-      "version": "v0.59.0",
+      "version": "v0.61.0",
       "sourceModule": "golang.org/x/crypto",
-      "sourceVersion": "v0.59.0",
+      "sourceVersion": "v0.61.0",
       "packages": [
         "golang.org/x/crypto/md4",
         "golang.org/x/crypto/ripemd160"
@@ -531,9 +540,9 @@
     },
     {
       "name": "golang.org/x/image",
-      "version": "v0.48.0",
+      "version": "v0.49.0",
       "sourceModule": "golang.org/x/image",
-      "sourceVersion": "v0.48.0",
+      "sourceVersion": "v0.49.0",
       "packages": [
         "golang.org/x/image/bmp",
         "golang.org/x/image/ccitt",
@@ -558,9 +567,9 @@
     },
     {
       "name": "golang.org/x/mod",
-      "version": "v0.43.0",
+      "version": "v0.44.0",
       "sourceModule": "golang.org/x/mod",
-      "sourceVersion": "v0.43.0",
+      "sourceVersion": "v0.44.0",
       "packages": [
         "golang.org/x/mod/internal/lazyregexp",
         "golang.org/x/mod/modfile",
@@ -580,9 +589,9 @@
     },
     {
       "name": "golang.org/x/net",
-      "version": "v0.62.0",
+      "version": "v0.65.0",
       "sourceModule": "golang.org/x/net",
-      "sourceVersion": "v0.62.0",
+      "sourceVersion": "v0.65.0",
       "packages": [
         "golang.org/x/net/html",
         "golang.org/x/net/html/atom",
@@ -601,9 +610,9 @@
     },
     {
       "name": "golang.org/x/sys",
-      "version": "v0.50.0",
+      "version": "v0.51.0",
       "sourceModule": "golang.org/x/sys",
-      "sourceVersion": "v0.50.0",
+      "sourceVersion": "v0.51.0",
       "packages": [
         "golang.org/x/sys/cpu",
         "golang.org/x/sys/unix"
@@ -621,9 +630,9 @@
     },
     {
       "name": "golang.org/x/text",
-      "version": "v0.44.0",
+      "version": "v0.45.0",
       "sourceModule": "golang.org/x/text",
-      "sourceVersion": "v0.44.0",
+      "sourceVersion": "v0.45.0",
       "packages": [
         "golang.org/x/text/cases",
         "golang.org/x/text/encoding",
@@ -719,9 +728,9 @@
     },
     {
       "name": "modernc.org/libc",
-      "version": "v1.81.2",
+      "version": "v1.80.1",
       "sourceModule": "modernc.org/libc",
-      "sourceVersion": "v1.81.2",
+      "sourceVersion": "v1.80.1",
       "packages": [
         "modernc.org/libc",
         "modernc.org/libc/errno",
@@ -777,9 +786,9 @@
     },
     {
       "name": "modernc.org/memory",
-      "version": "v1.13.0",
+      "version": "v1.12.1",
       "sourceModule": "modernc.org/memory",
-      "sourceVersion": "v1.13.0",
+      "sourceVersion": "v1.12.1",
       "packages": [
         "modernc.org/memory"
       ],
@@ -804,9 +813,9 @@
     },
     {
       "name": "modernc.org/sqlite",
-      "version": "v1.62.0",
+      "version": "v1.64.0",
       "sourceModule": "modernc.org/sqlite",
-      "sourceVersion": "v1.62.0",
+      "sourceVersion": "v1.64.0",
       "packages": [
         "modernc.org/sqlite",
         "modernc.org/sqlite/lib",
